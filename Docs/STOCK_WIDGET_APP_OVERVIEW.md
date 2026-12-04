@@ -69,7 +69,7 @@ Each widget instance has its own platform widget ID. The configuration flow shou
 - Chart range
 - Display style or accent color
 
-Store these preferences locally, associated with the widget ID. Android's widget configuration guidance describes returning the widget ID and requesting its first update after setup.
+The current implementation uses an Android configuration activity and app-private `SharedPreferences`, with ticker and chart range stored under the specific widget ID. It preloads settings when reconfiguring a widget, returns `RESULT_CANCELED` until setup succeeds, requests the initial Glance update after saving, and removes that widget's settings when Android reports it deleted. The ticker is format-checked locally; it cannot yet be validated against a market listing.
 
 ### Refresh work
 
@@ -106,7 +106,7 @@ An implementation could use:
 - `GlanceAppWidgetReceiver` to connect the widget to Android's AppWidget system.
 - AppWidget provider metadata to describe widget sizes and configuration.
 - A configuration activity or app screen to collect per-widget choices.
-- DataStore for small local preferences. A database may be unnecessary for the first version unless the app needs to keep more history or manage a larger watchlist.
+- App-private `SharedPreferences` currently stores small per-widget settings. A database may be unnecessary for the first version unless the app needs to keep more history or manage a larger watchlist.
 - A quote repository that handles provider requests, response validation, caching, and errors.
 - WorkManager for recurring background refreshes when suitable.
 

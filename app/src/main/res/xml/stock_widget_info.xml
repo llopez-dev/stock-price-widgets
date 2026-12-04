@@ -3,8 +3,10 @@
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minHeight="100dp"
     android:minWidth="160dp"
+    android:configure="com.llopezdev.stockwidgets.widget.StockWidgetConfigurationActivity"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="2"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

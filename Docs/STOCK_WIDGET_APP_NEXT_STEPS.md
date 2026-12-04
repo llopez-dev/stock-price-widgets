@@ -8,25 +8,26 @@ Yes. Continue using [the development prompt pack](./STOCK_WIDGET_APP_DEVELOPMENT
 
 - Prompt 1 (inspect and plan) is complete.
 - Prompt 2 (create the Android project shell) is complete.
-- Prompt 3 (configure and save independent settings for each widget) is the next implementation prompt.
-- The app and widget already have placeholder UIs, but Prompt 4 is only partially complete: real per-widget content, responsive layouts, and data states are not implemented.
+- Prompt 3 (configure and save independent settings for each widget) is implemented on `work`.
+- Prompt 4 is partially complete: the widget shows its configured ticker and range, but responsive layouts, live quote states, and a real chart are not implemented.
 
 At the start of a new coding session, paste the pack's **Shared context prompt** once, then use one focused prompt at a time. Review its diff and test results before proceeding. The prompts are a checklist, not a reason to repeat work that is already done.
 
 ## Current project state
 
 - The Android app uses Kotlin, Jetpack Compose, and Jetpack Glance.
-- The app has a dark placeholder screen. The home-screen widget is registered and displays clearly labeled demo-shell text.
+- The app has a dark placeholder screen. The home-screen widget is registered, configurable per instance, and displays its ticker and selected range.
 - The user reports that the app launched and the widget was added successfully on a Galaxy S25+.
-- A debug build has succeeded with `.\gradlew.bat assembleDebug`.
-- There are no automated unit or instrumentation tests yet.
-- No quote provider, network requests, ticker selection, per-widget settings, quote cache, chart history, or scheduled refresh has been implemented.
+- The debug APK and five focused Robolectric tests build successfully with `.\gradlew.bat testDebugUnitTest assembleDebug`.
+- Configuration tests cover separate ticker/range values for two widget IDs, loading through a recreated store, deleting one widget without affecting another, ticker normalization/validation, and invalid-ID cancellation.
+- No quote provider, network requests, quote cache, chart history, or scheduled refresh has been implemented.
+- Per-widget settings are local app-private `SharedPreferences`; the ticker format is validated, but symbols are not checked against a market listing yet.
 - The widget's update interval is intentionally disabled while there is no real data source.
 - Provider, all-time history coverage, and credential handling remain open decisions.
 
 ### Branch snapshot
 
-The latest repository check found `work` at `566ad59`. The local `dev`, `test`, `prod`, and `main` branches were still at `d5bfde9`. Confirm the live GitHub branch/PR status before promoting anything. If the initial `work` → `dev` PR has not been merged, review and merge that baseline first; continue implementation on `work` and promote future milestones through PRs.
+This implementation is on `work`; it does not update `dev`, `test`, `prod`, or `main`. Confirm the live GitHub branch/PR status before promoting anything. If the initial `work` → `dev` PR has not been merged, review and merge that baseline first; continue implementation on `work` and promote future milestones through PRs.
 
 ## Recommended implementation sequence
 
@@ -34,21 +35,13 @@ The latest repository check found `work` at `566ad59`. The local `dev`, `test`, 
 
 If you intend `dev` to be the integrated development branch, make sure the initial app scaffold and docs have been merged from `work` into `dev`. Use the PR rather than pushing feature work directly to `dev`. If that PR is already merged, skip this step.
 
-### Step 1 - Prompt 3: per-widget configuration
+### Step 1 - Prompt 3: per-widget configuration (implemented)
 
-**Goal:** A user can add two widgets, select a different ticker and chart range for each, and keep those settings on the phone.
+**Implemented:** A configuration activity lets the user enter a US-style ticker and choose 3 Years or All Time. Ticker and range are saved locally against the Android widget ID. Reconfiguration preloads saved values, successful setup requests the initial Glance update, and removal deletes only the removed widget's settings.
 
-Use mock/local state only. The first implementation should cover:
+Focused Robolectric tests verify that two widget IDs keep different settings, a new store instance can read saved settings, and deleting one widget preserves the other. The full launcher setup/removal flow has not yet been independently device-tested.
 
-- Configuration activity setup, cancellation, and first widget refresh.
-- Settings associated with the Android widget ID.
-- Removal cleanup for a deleted widget.
-- At least two widget IDs with independent symbols/ranges.
-- Focused tests for independent configuration and persistence.
-
-Do not add a provider, account, cloud sync, backend, or API credential here. Keep the screen small and usable; broad visual customization can come later.
-
-**Acceptance check:** Adding and configuring a second widget does not change the first widget's symbol or range. Settings survive app/process recreation.
+No provider, account, cloud sync, backend, or API credential was added. The next step is to finish the widget's real layout/states and verify configuration and removal on the Galaxy.
 
 ### Step 2 - Finish Prompt 4: show configured widget content
 
@@ -141,8 +134,8 @@ When a coherent milestone is built and validated, open a PR from `work` to `dev`
 | Shared context | Ready | Paste once at the beginning of a new coding session. |
 | 1 - Review and plan | Complete | Do not repeat unless requirements or repository structure changes. |
 | 2 - Scaffold app | Complete | The Compose/Glance shell exists and builds. |
-| 3 - Widget configuration | Next | Implement independent settings per widget ID using local/mock data. |
-| 4 - First widget UI | Partial | Replace the shell placeholder with configured, responsive widget states. |
+| 3 - Widget configuration | Implemented | Local ticker/range settings per ID, reconfiguration, initial update, removal cleanup, and focused store tests. |
+| 4 - First widget UI | Partial | Widget shows saved ticker/range; finish responsive states and future quote presentation. |
 | 5 - Chart ranges | Not started | Prototype with clearly labeled fixtures; confirm history availability before finalizing granularity. |
 | 6 - Provider research | Not started | Research only; obtain user approval before selecting a provider. |
 | 7 - Provider integration | Blocked | Wait for provider and credential/backend approval. |
