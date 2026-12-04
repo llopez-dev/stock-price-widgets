@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Stock Widgets</string>
+    <string name="stock_widget_description">A personal stock-price widget. Market data is not connected yet.</string>
+</resources>
