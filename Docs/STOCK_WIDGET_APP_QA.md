@@ -76,7 +76,7 @@ Examples: 1 day, 1 week, 1 month, 3 months, 1 year. Which range should be the de
 - [ ] One widget should show a list of several stocks.
 - [ ] Support both eventually.
 
-**Your answer:** No required tap action; the widget should work by itself. It may optionally open the app.
+**Your answer:** One stock per widget; add multiple widgets for multiple stocks.
 
 ### 7. What should happen when you tap a widget?
 
@@ -85,13 +85,13 @@ Examples: 1 day, 1 week, 1 month, 3 months, 1 year. Which range should be the de
 - [ ] Open an external finance website or app.
 - [ ] Other: ______
 
-**Your answer:** Yes, broad customization is desired. Prefer a dark appearance. The specific controls for the MVP still need prioritizing.
+**Your answer:** No required tap action; the widget should work by itself. It may optionally open the app.
 
 ### 8. What should be customizable?
 
 Examples: chart range, accent color, positive/negative colors, light/dark style, compact/detailed layout, or text size.
 
-**Your answer:**
+**Your answer:** Broad customization is desired, with a dark appearance. The specific controls for the MVP still need prioritizing.
 
 **Suggested starting point:** Ticker, chart range, and a small number of readable color options.
 
@@ -113,7 +113,7 @@ Android may delay background updates, and the data provider may impose its own l
 - [ ] Hide the quote and show an error.
 - [ ] Other: ______
 
-**Your answer:**
+**Your answer:** Keep the last successful quote and show that it is stale when offline or a refresh fails.
 
 **Suggested starting point:** Keep the last successful quote, show its timestamp and mark it stale.
 
@@ -125,7 +125,7 @@ Android may delay background updates, and the data provider may impose its own l
 - [ ] I may want to publish it on Google Play later.
 - [ ] Not sure yet.
 
-**Your answer:**
+**Your answer:** Personal use only; install a sideloaded APK for now.
 
 ### 12. Should the app work without an account or cloud sync?
 
@@ -133,7 +133,7 @@ Android may delay background updates, and the data provider may impose its own l
 - [ ] I want settings synchronized between devices.
 - [ ] Not sure yet.
 
-**Your answer:**
+**Your answer:** Keep widget settings on this phone only; no account or cloud sync.
 
 ### 13. Would you accept a small backend if the quote provider requires a private API key?
 
@@ -143,7 +143,7 @@ A backend can keep a provider secret out of the APK, but it adds hosting, mainte
 - [ ] No; prefer a data source that does not require a private key.
 - [x] Prefer no backend, but accept one if required for provider access or safer API-key handling.
 
-**Your answer:** Samsung Galaxy S25 Plus. Android version and launcher are not specified yet.
+**Your answer:** Prefer not to have a backend, but accept one if needed for provider access or safer API-key handling.
 
 Do not paste any API key here. Provider choice and credential setup can be handled later.
 
@@ -151,7 +151,7 @@ Do not paste any API key here. Provider choice and credential setup can be handl
 
 If known, include the phone model, Android version, and whether you use the default launcher or a custom one. It is okay to answer "not sure."
 
-**Your answer:**
+**Your answer:** Samsung Galaxy S25 Plus. Android version and launcher are not specified yet.
 
 ### 15. What language and visual style should the app use?
 

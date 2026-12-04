@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+**/build/
+local.properties
+gradle/gradle-daemon-jvm.properties
+*.iml
+*.jks
+*.keystore
+keystore.properties
+.externalNativeBuild/
+.cxx/
+captures/
