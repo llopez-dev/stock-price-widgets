@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -114,6 +116,12 @@ private fun StockWidgetConfigurationScreen(
     var selectedChartRange by rememberSaveable(appWidgetId) {
         mutableStateOf(StockChartRange.THREE_YEARS)
     }
+    var selectedAccent by rememberSaveable(appWidgetId) {
+        mutableStateOf(WidgetAccent.BLUE)
+    }
+    var showChange by rememberSaveable(appWidgetId) { mutableStateOf(true) }
+    var showChart by rememberSaveable(appWidgetId) { mutableStateOf(true) }
+    var showLastUpdated by rememberSaveable(appWidgetId) { mutableStateOf(true) }
     var configurationLoaded by rememberSaveable(appWidgetId) { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -126,6 +134,10 @@ private fun StockWidgetConfigurationScreen(
             }
             ticker = savedConfiguration?.ticker.orEmpty()
             selectedChartRange = savedConfiguration?.chartRange ?: StockChartRange.THREE_YEARS
+            selectedAccent = savedConfiguration?.accent ?: WidgetAccent.BLUE
+            showChange = savedConfiguration?.showChange ?: true
+            showChart = savedConfiguration?.showChart ?: true
+            showLastUpdated = savedConfiguration?.showLastUpdated ?: true
             configurationLoaded = true
         }
     }
@@ -217,6 +229,62 @@ private fun StockWidgetConfigurationScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.widget_appearance_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.widget_accent_title),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        WidgetAccent.entries.forEach { accent ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = selectedAccent == accent,
+                        role = Role.RadioButton,
+                        onClick = {
+                            selectedAccent = accent
+                            errorMessage = null
+                        },
+                    )
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(
+                    selected = selectedAccent == accent,
+                    onClick = null,
+                )
+                Text(
+                    text = stringResource(accent.labelResource),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.widget_display_fields_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        WidgetConfigurationToggle(
+            label = R.string.widget_show_change,
+            checked = showChange,
+            onCheckedChange = { showChange = it },
+        )
+        WidgetConfigurationToggle(
+            label = R.string.widget_show_chart,
+            checked = showChart,
+            onCheckedChange = { showChart = it },
+        )
+        WidgetConfigurationToggle(
+            label = R.string.widget_show_last_updated,
+            checked = showLastUpdated,
+            onCheckedChange = { showLastUpdated = it },
+        )
+
         errorMessage?.let { message ->
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -230,7 +298,14 @@ private fun StockWidgetConfigurationScreen(
         Button(
             onClick = {
                 val validTicker = normalizedTicker ?: return@Button
-                val configuration = WidgetConfiguration(validTicker, selectedChartRange)
+                val configuration = WidgetConfiguration(
+                    ticker = validTicker,
+                    chartRange = selectedChartRange,
+                    accent = selectedAccent,
+                    showChange = showChange,
+                    showChart = showChart,
+                    showLastUpdated = showLastUpdated,
+                )
                 isSaving = true
                 errorMessage = null
                 coroutineScope.launch {
@@ -253,5 +328,34 @@ private fun StockWidgetConfigurationScreen(
                 Text(stringResource(R.string.widget_save))
             }
         }
+
+    }
+}
+
+@Composable
+private fun WidgetConfigurationToggle(
+    label: Int,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange,
+            )
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+        )
+        Text(
+            text = stringResource(label),
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }

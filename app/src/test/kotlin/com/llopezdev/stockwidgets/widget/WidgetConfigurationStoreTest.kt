@@ -36,8 +36,22 @@ class WidgetConfigurationStoreTest {
     @Test
     fun configurationsAreIndependentAndAvailableFromARecreatedStore() {
         val store = WidgetConfigurationStore(context)
-        val firstWidget = WidgetConfiguration("AAPL", StockChartRange.THREE_YEARS)
-        val secondWidget = WidgetConfiguration("MSFT", StockChartRange.ALL_TIME)
+        val firstWidget = WidgetConfiguration(
+            ticker = "AAPL",
+            chartRange = StockChartRange.THREE_YEARS,
+            accent = WidgetAccent.MINT,
+            showChange = false,
+            showChart = true,
+            showLastUpdated = false,
+        )
+        val secondWidget = WidgetConfiguration(
+            ticker = "MSFT",
+            chartRange = StockChartRange.ALL_TIME,
+            accent = WidgetAccent.AMBER,
+            showChange = true,
+            showChart = false,
+            showLastUpdated = true,
+        )
 
         assertTrue(store.save(FIRST_WIDGET_ID, firstWidget))
         assertTrue(store.save(SECOND_WIDGET_ID, secondWidget))

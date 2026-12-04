@@ -67,9 +67,10 @@ Each widget instance has its own platform widget ID. The configuration flow shou
 
 - Ticker symbol
 - Chart range
-- Display style or accent color
+- Accent color
+- Whether to display the change, chart, and last-updated fields
 
-The current implementation uses an Android configuration activity and app-private `SharedPreferences`, with ticker and chart range stored under the specific widget ID. It preloads settings when reconfiguring a widget, returns `RESULT_CANCELED` until setup succeeds, requests the initial Glance update after saving, and removes that widget's settings when Android reports it deleted. The ticker is format-checked locally; it cannot yet be validated against a market listing.
+The current implementation uses an Android configuration activity and app-private `SharedPreferences`, with each widget's ticker, chart range, accent, and field visibility stored under its widget ID. It preloads settings when reconfiguring a widget, returns `RESULT_CANCELED` until setup succeeds, requests the initial Glance update after saving, and removes that widget's settings when Android reports it deleted. The ticker is format-checked locally; it cannot yet be validated against a market listing.
 
 ### Refresh work
 
@@ -146,6 +147,8 @@ The widget should account for at least these states:
 - **Invalid symbol or unavailable data:** explain the issue and provide a way to edit the widget.
 
 Never replace missing or failed data with a plausible-looking fake price. Keep the last known quote only if it is clearly identified as old.
+
+The Glance UI has presentation paths for loading, unavailable, error, fresh quote, and stale cached quote states. The app currently supplies only the unavailable state because no quote source or local quote cache is connected. It shows unavailable labels instead of sample prices or a fabricated sparkline; a chart image is displayed only when quote/history data supplies one.
 
 ## 8. Privacy and security
 

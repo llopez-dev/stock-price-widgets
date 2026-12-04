@@ -9,19 +9,20 @@ Yes. Continue using [the development prompt pack](./STOCK_WIDGET_APP_DEVELOPMENT
 - Prompt 1 (inspect and plan) is complete.
 - Prompt 2 (create the Android project shell) is complete.
 - Prompt 3 (configure and save independent settings for each widget) is implemented on `work`.
-- Prompt 4 is partially complete: the widget shows its configured ticker and range, but responsive layouts, live quote states, and a real chart are not implemented.
+- Prompt 4's presentation layer is implemented: responsive dark layouts, configured ticker/range, customizable accent and field visibility, and loading/error/stale/no-data states are present. There is still no live quote source or historical data.
 
 At the start of a new coding session, paste the pack's **Shared context prompt** once, then use one focused prompt at a time. Review its diff and test results before proceeding. The prompts are a checklist, not a reason to repeat work that is already done.
 
 ## Current project state
 
 - The Android app uses Kotlin, Jetpack Compose, and Jetpack Glance.
-- The app has a dark placeholder screen. The home-screen widget is registered, configurable per instance, and displays its ticker and selected range.
+- The app has a dark placeholder screen. The home-screen widget is responsive, configurable per instance, and displays its ticker, range, and explicit unavailable-data state.
 - The user reports that the app launched and the widget was added successfully on a Galaxy S25+.
-- The debug APK and five focused Robolectric tests build successfully with `.\gradlew.bat testDebugUnitTest assembleDebug`.
-- Configuration tests cover separate ticker/range values for two widget IDs, loading through a recreated store, deleting one widget without affecting another, ticker normalization/validation, and invalid-ID cancellation.
+- The debug APK and 12 focused Robolectric/Glance tests build successfully with `.\gradlew.bat testDebugUnitTest assembleDebug`.
+- Tests cover independent widget configuration and persistence, removal cleanup, UI states, compact/detailed layouts, and display-field customization.
 - No quote provider, network requests, quote cache, chart history, or scheduled refresh has been implemented.
-- Per-widget settings are local app-private `SharedPreferences`; the ticker format is validated, but symbols are not checked against a market listing yet.
+- Per-widget settings are local app-private `SharedPreferences`; ticker format is checked, but symbols are not verified against a market listing.
+- The widget shows no fake price or sparkline. It renders a history image only if future quote data supplies one.
 - The widget's update interval is intentionally disabled while there is no real data source.
 - Provider, all-time history coverage, and credential handling remain open decisions.
 
@@ -43,15 +44,15 @@ Focused Robolectric tests verify that two widget IDs keep different settings, a 
 
 No provider, account, cloud sync, backend, or API credential was added. The next step is to finish the widget's real layout/states and verify configuration and removal on the Galaxy.
 
-### Step 2 - Finish Prompt 4: show configured widget content
+### Step 2 - Prompt 4: widget presentation (implemented)
 
-Render each widget from its saved settings. Keep the experience dark-first and useful without tapping. Include a clear loading/no-data state, a last-updated area when real data exists, and a simple optional route into the app if one is implemented.
+The widget now renders saved settings using dark-first compact and expanded Glance layouts. Each widget can select an accent color and show/hide change, chart, and last-updated fields. Loading, no-data, uncached-error, cached-error/stale, available, and stale quote presentations are separated and covered by Glance tests.
 
-Do not display plausible-looking invented stock prices as if they were real. Until a provider is approved, show a neutral placeholder such as “Price unavailable” or explicitly label fixture values “DEMO.”
+The application currently supplies the no-data state because no market-data provider is connected. The quote states accept formatted provider data and an optional sparkline image, but this milestone intentionally adds no quote endpoint, fabricated prices, or sample history. The widget remains useful without tapping; it currently has no tap action.
 
-Check short, wide, and resized widget layouts in the emulator and on the Galaxy. Glance is constrained by AppWidget/RemoteViews; keep the first layout simple.
+Glance unit tests cover compact/expanded sizes, no-data, loading, error, stale quote, unavailable chart, and hidden fields. When a provider is approved, test real resizing and visual readability on the emulator and Galaxy. Glance is constrained by AppWidget/RemoteViews, so keep the UI simple.
 
-**Acceptance check:** Different widget instances show their own saved symbol and range; resizing does not clip essential content.
+**Acceptance check:** Different widget instances show their own saved symbol, range, accent, and field options. No missing quote/history is shown as real data.
 
 ### Step 3 - Prompt 5: prototype the chart with clearly labeled fixtures
 
@@ -135,7 +136,7 @@ When a coherent milestone is built and validated, open a PR from `work` to `dev`
 | 1 - Review and plan | Complete | Do not repeat unless requirements or repository structure changes. |
 | 2 - Scaffold app | Complete | The Compose/Glance shell exists and builds. |
 | 3 - Widget configuration | Implemented | Local ticker/range settings per ID, reconfiguration, initial update, removal cleanup, and focused store tests. |
-| 4 - First widget UI | Partial | Widget shows saved ticker/range; finish responsive states and future quote presentation. |
+| 4 - First widget UI | Presentation implemented | Responsive dark Glance layouts, per-widget accent/field controls, no-data and quote-state rendering, and focused UI tests. Actual quote/history data still needs an approved provider. |
 | 5 - Chart ranges | Not started | Prototype with clearly labeled fixtures; confirm history availability before finalizing granularity. |
 | 6 - Provider research | Not started | Research only; obtain user approval before selecting a provider. |
 | 7 - Provider integration | Blocked | Wait for provider and credential/backend approval. |

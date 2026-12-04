@@ -15,6 +15,7 @@ internal class WidgetConfigurationStore(context: Context) {
 
         val rawTicker = preferences.getString(tickerKey(widgetId), null)
         val rawRange = preferences.getString(chartRangeKey(widgetId), null)
+        val rawAccent = preferences.getString(accentKey(widgetId), null)
         if (rawTicker == null && rawRange == null) {
             return null
         }
@@ -26,7 +27,23 @@ internal class WidgetConfigurationStore(context: Context) {
             return null
         }
 
-        return WidgetConfiguration(ticker, chartRange)
+        val accent = if (rawAccent == null) {
+            WidgetAccent.BLUE
+        } else {
+            WidgetAccent.fromStorageValue(rawAccent) ?: run {
+                Log.w(TAG, "Ignoring invalid accent for widget ID $widgetId")
+                WidgetAccent.BLUE
+            }
+        }
+
+        return WidgetConfiguration(
+            ticker = ticker,
+            chartRange = chartRange,
+            accent = accent,
+            showChange = preferences.getBoolean(showChangeKey(widgetId), true),
+            showChart = preferences.getBoolean(showChartKey(widgetId), true),
+            showLastUpdated = preferences.getBoolean(showLastUpdatedKey(widgetId), true),
+        )
     }
 
     fun save(widgetId: Int, configuration: WidgetConfiguration): Boolean {
@@ -36,6 +53,10 @@ internal class WidgetConfigurationStore(context: Context) {
         return preferences.edit()
             .putString(tickerKey(widgetId), ticker)
             .putString(chartRangeKey(widgetId), configuration.chartRange.storageValue)
+            .putString(accentKey(widgetId), configuration.accent.storageValue)
+            .putBoolean(showChangeKey(widgetId), configuration.showChange)
+            .putBoolean(showChartKey(widgetId), configuration.showChart)
+            .putBoolean(showLastUpdatedKey(widgetId), configuration.showLastUpdated)
             .commit()
     }
 
@@ -49,6 +70,10 @@ internal class WidgetConfigurationStore(context: Context) {
             requireValidWidgetId(widgetId)
             editor.remove(tickerKey(widgetId))
             editor.remove(chartRangeKey(widgetId))
+            editor.remove(accentKey(widgetId))
+            editor.remove(showChangeKey(widgetId))
+            editor.remove(showChartKey(widgetId))
+            editor.remove(showLastUpdatedKey(widgetId))
         }
         return editor.commit()
     }
@@ -62,6 +87,14 @@ internal class WidgetConfigurationStore(context: Context) {
     private fun tickerKey(widgetId: Int) = "widget.$widgetId.ticker"
 
     private fun chartRangeKey(widgetId: Int) = "widget.$widgetId.chart_range"
+
+    private fun accentKey(widgetId: Int) = "widget.$widgetId.accent"
+
+    private fun showChangeKey(widgetId: Int) = "widget.$widgetId.show_change"
+
+    private fun showChartKey(widgetId: Int) = "widget.$widgetId.show_chart"
+
+    private fun showLastUpdatedKey(widgetId: Int) = "widget.$widgetId.show_last_updated"
 
     internal companion object {
         const val PREFERENCES_NAME = "stock_widget_configurations"
