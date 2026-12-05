@@ -13,6 +13,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".widget.StockWidgetConfigurationActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.StockWidgetReceiver"
             android:exported="true">
