@@ -7,8 +7,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceComposable
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -21,6 +19,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.llopezdev.stockwidgets.R
@@ -28,11 +27,8 @@ import com.llopezdev.stockwidgets.R
 internal data class WidgetQuoteDisplay(
     val price: String,
     val currency: String,
-    val change: String,
     val percentageChange: String,
-    val lastUpdated: String,
     val isPositiveChange: Boolean?,
-    val sparkline: ImageProvider? = null,
 )
 
 internal sealed interface StockWidgetQuoteState {
@@ -40,7 +36,10 @@ internal sealed interface StockWidgetQuoteState {
     data object NoData : StockWidgetQuoteState
     data class Available(val quote: WidgetQuoteDisplay) : StockWidgetQuoteState
     data class Stale(val quote: WidgetQuoteDisplay) : StockWidgetQuoteState
-    data class Error(val cachedQuote: WidgetQuoteDisplay? = null) : StockWidgetQuoteState
+    data class Error(
+        val cachedQuote: WidgetQuoteDisplay? = null,
+        val message: String? = null,
+    ) : StockWidgetQuoteState
 }
 
 @GlanceComposable
@@ -61,7 +60,9 @@ internal fun StockWidgetContent(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(ColorProvider(backgroundColor))
-            .padding(if (compact) 12.dp else 16.dp),
+            .padding(if (compact) 8.dp else 12.dp),
+        verticalAlignment = Alignment.Vertical.CenterVertically,
+        horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
     ) {
         if (configuration == null) {
             Text(
@@ -89,29 +90,28 @@ internal fun StockWidgetContent(
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(
                     color = ColorProvider(accentColor),
-                    fontSize = 17.sp,
+                    fontSize = if (compact) 15.sp else 19.sp,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                 ),
             )
-            Text(
-                text = context.getString(configuration.chartRange.labelResource),
-                style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 11.sp),
-            )
         }
-        Spacer(modifier = GlanceModifier.height(if (compact) 5.dp else 9.dp))
+        Spacer(modifier = GlanceModifier.height(if (compact) 3.dp else 6.dp))
 
         when (quoteState) {
             StockWidgetQuoteState.Loading -> {
                 Text(
                     text = context.getString(R.string.widget_loading_quote),
-                    style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 13.sp),
+                    style = TextStyle(
+                        color = ColorProvider(secondaryTextColor),
+                        fontSize = if (compact) 14.sp else 16.sp,
+                    ),
                 )
             }
 
             StockWidgetQuoteState.NoData -> {
                 UnavailableQuoteContent(
                     context = context,
-                    configuration = configuration,
                     compact = compact,
                     message = context.getString(R.string.widget_market_data_not_connected),
                     primaryTextColor = primaryTextColor,
@@ -125,9 +125,9 @@ internal fun StockWidgetContent(
                 if (cachedQuote == null) {
                     UnavailableQuoteContent(
                         context = context,
-                        configuration = configuration,
                         compact = compact,
-                        message = context.getString(R.string.widget_quote_load_error),
+                        message = quoteState.message
+                            ?: context.getString(R.string.widget_quote_load_error),
                         primaryTextColor = primaryTextColor,
                         secondaryTextColor = secondaryTextColor,
                         accentColor = accentColor,
@@ -135,14 +135,10 @@ internal fun StockWidgetContent(
                 } else {
                     QuoteContent(
                         context = context,
-                        configuration = configuration,
                         quote = cachedQuote,
                         compact = compact,
-                        stale = true,
-                        refreshFailed = true,
                         primaryTextColor = primaryTextColor,
                         secondaryTextColor = secondaryTextColor,
-                        accentColor = accentColor,
                     )
                 }
             }
@@ -150,28 +146,20 @@ internal fun StockWidgetContent(
             is StockWidgetQuoteState.Available -> {
                 QuoteContent(
                     context = context,
-                    configuration = configuration,
                     quote = quoteState.quote,
                     compact = compact,
-                    stale = false,
-                    refreshFailed = false,
                     primaryTextColor = primaryTextColor,
                     secondaryTextColor = secondaryTextColor,
-                    accentColor = accentColor,
                 )
             }
 
             is StockWidgetQuoteState.Stale -> {
                 QuoteContent(
                     context = context,
-                    configuration = configuration,
                     quote = quoteState.quote,
                     compact = compact,
-                    stale = true,
-                    refreshFailed = false,
                     primaryTextColor = primaryTextColor,
                     secondaryTextColor = secondaryTextColor,
-                    accentColor = accentColor,
                 )
             }
         }
@@ -182,7 +170,6 @@ internal fun StockWidgetContent(
 @Composable
 private fun UnavailableQuoteContent(
     context: Context,
-    configuration: WidgetConfiguration,
     compact: Boolean,
     message: String,
     primaryTextColor: Color,
@@ -193,36 +180,25 @@ private fun UnavailableQuoteContent(
         text = context.getString(R.string.widget_price_unavailable),
         style = TextStyle(
             color = ColorProvider(primaryTextColor),
-            fontSize = if (compact) 17.sp else 22.sp,
+            fontSize = if (compact) 19.sp else 26.sp,
             fontWeight = FontWeight.Bold,
         ),
     )
 
     if (!compact) {
-        if (configuration.showChange) {
-            Text(
-                text = context.getString(R.string.widget_change_unavailable),
-                style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 12.sp),
-            )
-        }
-        if (configuration.showChart) {
-            Text(
-                text = context.getString(R.string.widget_chart_unavailable),
-                style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 12.sp),
-            )
-        }
-        if (configuration.showLastUpdated) {
-            Text(
-                text = context.getString(R.string.widget_last_updated_unavailable),
-                style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 11.sp),
-            )
-        }
+        Text(
+            text = context.getString(R.string.widget_percentage_change_unavailable),
+            style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 18.sp),
+        )
     }
 
-    Spacer(modifier = GlanceModifier.height(3.dp))
+    Spacer(modifier = GlanceModifier.height(if (compact) 2.dp else 4.dp))
     Text(
         text = message,
-        style = TextStyle(color = ColorProvider(accentColor), fontSize = 11.sp),
+        style = TextStyle(
+            color = ColorProvider(accentColor),
+            fontSize = if (compact) 11.sp else 14.sp,
+        ),
     )
 }
 
@@ -230,14 +206,10 @@ private fun UnavailableQuoteContent(
 @Composable
 private fun QuoteContent(
     context: Context,
-    configuration: WidgetConfiguration,
     quote: WidgetQuoteDisplay,
     compact: Boolean,
-    stale: Boolean,
-    refreshFailed: Boolean,
     primaryTextColor: Color,
     secondaryTextColor: Color,
-    accentColor: Color,
 ) {
     Text(
         text = context.getString(
@@ -247,63 +219,26 @@ private fun QuoteContent(
         ),
         style = TextStyle(
             color = ColorProvider(primaryTextColor),
-            fontSize = if (compact) 18.sp else 24.sp,
+            fontSize = if (compact) 24.sp else 34.sp,
             fontWeight = FontWeight.Bold,
         ),
     )
 
-    if (configuration.showChange) {
-        val changeColor = when (quote.isPositiveChange) {
-            true -> Color(0xFF81C784)
-            false -> Color(0xFFE57373)
-            null -> secondaryTextColor
-        }
-        Text(
-            text = context.getString(
-                R.string.widget_change_format,
-                quote.change,
-                quote.percentageChange,
-            ),
-            style = TextStyle(color = ColorProvider(changeColor), fontSize = 12.sp),
-        )
+    Spacer(modifier = GlanceModifier.height(if (compact) 2.dp else 4.dp))
+    val changeColor = when (quote.isPositiveChange) {
+        true -> Color(0xFF81C784)
+        false -> Color(0xFFE57373)
+        null -> secondaryTextColor
     }
-
-    if (configuration.showChart) {
-        Spacer(modifier = GlanceModifier.height(3.dp))
-        val sparkline = quote.sparkline
-        if (sparkline == null) {
-            Text(
-                text = context.getString(R.string.widget_chart_unavailable),
-                style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 11.sp),
-            )
-        } else {
-            Image(
-                provider = sparkline,
-                contentDescription = context.getString(R.string.widget_sparkline_description),
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .height(if (compact) 22.dp else 36.dp),
-            )
-        }
-    }
-
-    if (configuration.showLastUpdated) {
-        Text(
-            text = context.getString(R.string.widget_last_updated_format, quote.lastUpdated),
-            style = TextStyle(color = ColorProvider(secondaryTextColor), fontSize = 10.sp),
-        )
-    }
-
-    if (stale) {
-        Text(
-            text = context.getString(
-                if (refreshFailed) {
-                    R.string.widget_quote_stale_error
-                } else {
-                    R.string.widget_quote_stale
-                },
-            ),
-            style = TextStyle(color = ColorProvider(accentColor), fontSize = 10.sp),
-        )
-    }
+    Text(
+        text = context.getString(
+            R.string.widget_percentage_change_format,
+            quote.percentageChange,
+        ),
+        style = TextStyle(
+            color = ColorProvider(changeColor),
+            fontSize = if (compact) 16.sp else 20.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+    )
 }

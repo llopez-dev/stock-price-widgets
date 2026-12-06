@@ -4,6 +4,9 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -17,11 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -44,7 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.GlanceAppWidgetManager
+import com.llopezdev.stockwidgets.marketdata.QuoteCacheStore
+import com.llopezdev.stockwidgets.marketdata.QuoteRefreshPolicy
 import com.llopezdev.stockwidgets.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,6 +55,8 @@ import java.util.Locale
 
 class StockWidgetConfigurationActivity : ComponentActivity() {
     private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var widgetUpdatePending = false
+    private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var configurationStore: WidgetConfigurationStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,23 +90,72 @@ class StockWidgetConfigurationActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isFinishing || !widgetUpdatePending) {
+            return
+        }
+
+        widgetUpdatePending = false
+        val context = applicationContext
+        val widgetId = appWidgetId
+        val updatePosted = mainHandler.postDelayed(
+            {
+                StockWidgetReceiver.requestWidgetUpdate(context, intArrayOf(widgetId))
+            },
+            POST_CONFIGURATION_UPDATE_DELAY_MILLIS,
+        )
+        if (!updatePosted) {
+            Log.e(TAG, "Could not schedule the post-configuration update for widget $widgetId.")
+        }
+    }
+
     private suspend fun saveConfiguration(configuration: WidgetConfiguration): String? {
+        val previousConfiguration = withContext(Dispatchers.IO) {
+            configurationStore.load(appWidgetId)
+        }
         val saved = withContext(Dispatchers.IO) {
             configurationStore.save(appWidgetId, configuration)
         }
         if (!saved) {
             return getString(R.string.widget_configuration_save_failed)
         }
+        val tickerChanged = previousConfiguration?.ticker != configuration.ticker
+        if (tickerChanged) {
+            val cacheDeleted = withContext(Dispatchers.IO) {
+                QuoteCacheStore(applicationContext).delete(intArrayOf(appWidgetId))
+            }
+            if (!cacheDeleted) {
+                Log.e(TAG, "Failed to remove the previous ticker quote for widget $appWidgetId.")
+            }
+        }
 
-        val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
-        StockPriceWidget().update(this, glanceId)
+        val quoteCache = withContext(Dispatchers.IO) {
+            QuoteCacheStore(applicationContext).load(appWidgetId, configuration.ticker)
+        }
+        QuoteRefreshScheduler.ensurePeriodicRefresh(this)
+        if (
+            QuoteRefreshPolicy.shouldRequestQuote(
+                previousTicker = previousConfiguration?.ticker,
+                currentTicker = configuration.ticker,
+                cacheEntry = quoteCache,
+            )
+        ) {
+            QuoteRefreshScheduler.requestImmediateRefresh(this, appWidgetId)
+        }
 
         setResult(
             Activity.RESULT_OK,
             Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
         )
+        widgetUpdatePending = true
         finish()
         return null
+    }
+
+    private companion object {
+        const val POST_CONFIGURATION_UPDATE_DELAY_MILLIS = 1_000L
+        const val TAG = "StockWidgetConfiguration"
     }
 }
 
@@ -113,15 +166,9 @@ private fun StockWidgetConfigurationScreen(
     onSave: suspend (WidgetConfiguration) -> String?,
 ) {
     var ticker by rememberSaveable(appWidgetId) { mutableStateOf("") }
-    var selectedChartRange by rememberSaveable(appWidgetId) {
-        mutableStateOf(StockChartRange.THREE_YEARS)
-    }
     var selectedAccent by rememberSaveable(appWidgetId) {
         mutableStateOf(WidgetAccent.BLUE)
     }
-    var showChange by rememberSaveable(appWidgetId) { mutableStateOf(true) }
-    var showChart by rememberSaveable(appWidgetId) { mutableStateOf(true) }
-    var showLastUpdated by rememberSaveable(appWidgetId) { mutableStateOf(true) }
     var configurationLoaded by rememberSaveable(appWidgetId) { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -133,11 +180,7 @@ private fun StockWidgetConfigurationScreen(
                 configurationStore.load(appWidgetId)
             }
             ticker = savedConfiguration?.ticker.orEmpty()
-            selectedChartRange = savedConfiguration?.chartRange ?: StockChartRange.THREE_YEARS
             selectedAccent = savedConfiguration?.accent ?: WidgetAccent.BLUE
-            showChange = savedConfiguration?.showChange ?: true
-            showChart = savedConfiguration?.showChart ?: true
-            showLastUpdated = savedConfiguration?.showLastUpdated ?: true
             configurationLoaded = true
         }
     }
@@ -200,37 +243,6 @@ private fun StockWidgetConfigurationScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
         Text(
-            text = stringResource(R.string.widget_chart_range_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        StockChartRange.entries.forEach { chartRange ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = selectedChartRange == chartRange,
-                        role = Role.RadioButton,
-                        onClick = {
-                            selectedChartRange = chartRange
-                            errorMessage = null
-                        },
-                    )
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(
-                    selected = selectedChartRange == chartRange,
-                    onClick = null,
-                )
-                Text(
-                    text = stringResource(chartRange.labelResource),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
             text = stringResource(R.string.widget_appearance_title),
             style = MaterialTheme.typography.titleMedium,
         )
@@ -264,27 +276,6 @@ private fun StockWidgetConfigurationScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.widget_display_fields_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        WidgetConfigurationToggle(
-            label = R.string.widget_show_change,
-            checked = showChange,
-            onCheckedChange = { showChange = it },
-        )
-        WidgetConfigurationToggle(
-            label = R.string.widget_show_chart,
-            checked = showChart,
-            onCheckedChange = { showChart = it },
-        )
-        WidgetConfigurationToggle(
-            label = R.string.widget_show_last_updated,
-            checked = showLastUpdated,
-            onCheckedChange = { showLastUpdated = it },
-        )
-
         errorMessage?.let { message ->
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -300,11 +291,7 @@ private fun StockWidgetConfigurationScreen(
                 val validTicker = normalizedTicker ?: return@Button
                 val configuration = WidgetConfiguration(
                     ticker = validTicker,
-                    chartRange = selectedChartRange,
                     accent = selectedAccent,
-                    showChange = showChange,
-                    showChart = showChart,
-                    showLastUpdated = showLastUpdated,
                 )
                 isSaving = true
                 errorMessage = null
@@ -329,33 +316,5 @@ private fun StockWidgetConfigurationScreen(
             }
         }
 
-    }
-}
-
-@Composable
-private fun WidgetConfigurationToggle(
-    label: Int,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(
-                value = checked,
-                role = Role.Checkbox,
-                onValueChange = onCheckedChange,
-            )
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = null,
-        )
-        Text(
-            text = stringResource(label),
-            modifier = Modifier.padding(start = 8.dp),
-        )
     }
 }

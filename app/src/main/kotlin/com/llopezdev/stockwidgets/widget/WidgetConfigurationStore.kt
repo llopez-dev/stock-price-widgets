@@ -14,15 +14,13 @@ internal class WidgetConfigurationStore(context: Context) {
         requireValidWidgetId(widgetId)
 
         val rawTicker = preferences.getString(tickerKey(widgetId), null)
-        val rawRange = preferences.getString(chartRangeKey(widgetId), null)
         val rawAccent = preferences.getString(accentKey(widgetId), null)
-        if (rawTicker == null && rawRange == null) {
+        if (rawTicker == null) {
             return null
         }
 
         val ticker = rawTicker?.let(WidgetConfiguration::normalizeTicker)
-        val chartRange = rawRange?.let(StockChartRange::fromStorageValue)
-        if (ticker == null || chartRange == null) {
+        if (ticker == null) {
             Log.w(TAG, "Ignoring incomplete or invalid settings for widget ID $widgetId")
             return null
         }
@@ -38,11 +36,7 @@ internal class WidgetConfigurationStore(context: Context) {
 
         return WidgetConfiguration(
             ticker = ticker,
-            chartRange = chartRange,
             accent = accent,
-            showChange = preferences.getBoolean(showChangeKey(widgetId), true),
-            showChart = preferences.getBoolean(showChartKey(widgetId), true),
-            showLastUpdated = preferences.getBoolean(showLastUpdatedKey(widgetId), true),
         )
     }
 
@@ -52,11 +46,11 @@ internal class WidgetConfigurationStore(context: Context) {
 
         return preferences.edit()
             .putString(tickerKey(widgetId), ticker)
-            .putString(chartRangeKey(widgetId), configuration.chartRange.storageValue)
             .putString(accentKey(widgetId), configuration.accent.storageValue)
-            .putBoolean(showChangeKey(widgetId), configuration.showChange)
-            .putBoolean(showChartKey(widgetId), configuration.showChart)
-            .putBoolean(showLastUpdatedKey(widgetId), configuration.showLastUpdated)
+            .remove(chartRangeKey(widgetId))
+            .remove(showChangeKey(widgetId))
+            .remove(showChartKey(widgetId))
+            .remove(showLastUpdatedKey(widgetId))
             .commit()
     }
 

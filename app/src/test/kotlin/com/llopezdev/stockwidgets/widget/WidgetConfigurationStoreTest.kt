@@ -38,19 +38,11 @@ class WidgetConfigurationStoreTest {
         val store = WidgetConfigurationStore(context)
         val firstWidget = WidgetConfiguration(
             ticker = "AAPL",
-            chartRange = StockChartRange.THREE_YEARS,
             accent = WidgetAccent.MINT,
-            showChange = false,
-            showChart = true,
-            showLastUpdated = false,
         )
         val secondWidget = WidgetConfiguration(
             ticker = "MSFT",
-            chartRange = StockChartRange.ALL_TIME,
             accent = WidgetAccent.AMBER,
-            showChange = true,
-            showChart = false,
-            showLastUpdated = true,
         )
 
         assertTrue(store.save(FIRST_WIDGET_ID, firstWidget))
@@ -64,14 +56,14 @@ class WidgetConfigurationStoreTest {
     @Test
     fun deletingOneWidgetLeavesOtherWidgetConfigurationIntact() {
         val store = WidgetConfigurationStore(context)
-        assertTrue(store.save(FIRST_WIDGET_ID, WidgetConfiguration("AAPL", StockChartRange.ALL_TIME)))
-        assertTrue(store.save(SECOND_WIDGET_ID, WidgetConfiguration("MSFT", StockChartRange.THREE_YEARS)))
+        assertTrue(store.save(FIRST_WIDGET_ID, WidgetConfiguration("AAPL", WidgetAccent.MINT)))
+        assertTrue(store.save(SECOND_WIDGET_ID, WidgetConfiguration("MSFT", WidgetAccent.AMBER)))
 
         assertTrue(store.delete(intArrayOf(FIRST_WIDGET_ID)))
 
         assertNull(store.load(FIRST_WIDGET_ID))
         assertEquals(
-            WidgetConfiguration("MSFT", StockChartRange.THREE_YEARS),
+            WidgetConfiguration("MSFT", WidgetAccent.AMBER),
             store.load(SECOND_WIDGET_ID),
         )
     }
@@ -79,12 +71,35 @@ class WidgetConfigurationStoreTest {
     @Test
     fun saveNormalizesTickerAndRejectsInvalidSymbols() {
         val store = WidgetConfigurationStore(context)
-        assertTrue(store.save(FIRST_WIDGET_ID, WidgetConfiguration(" brk.b ", StockChartRange.ALL_TIME)))
+        assertTrue(store.save(FIRST_WIDGET_ID, WidgetConfiguration(" brk.b ")))
 
-        assertFalse(store.save(FIRST_WIDGET_ID, WidgetConfiguration("NOT A TICKER", StockChartRange.ALL_TIME)))
+        assertFalse(store.save(FIRST_WIDGET_ID, WidgetConfiguration("NOT A TICKER")))
         assertEquals(
-            WidgetConfiguration("BRK.B", StockChartRange.ALL_TIME),
+            WidgetConfiguration("BRK.B"),
             store.load(FIRST_WIDGET_ID),
+        )
+    }
+
+    @Test
+    fun legacyDisplayOptionsDoNotAffectSavedTickerAndAppearance() {
+        val preferences = context.getSharedPreferences(
+            WidgetConfigurationStore.PREFERENCES_NAME,
+            Context.MODE_PRIVATE,
+        )
+        assertTrue(
+            preferences.edit()
+                .putString("widget.$FIRST_WIDGET_ID.ticker", "AAPL")
+                .putString("widget.$FIRST_WIDGET_ID.chart_range", "all_time")
+                .putString("widget.$FIRST_WIDGET_ID.accent", "mint")
+                .putBoolean("widget.$FIRST_WIDGET_ID.show_change", false)
+                .putBoolean("widget.$FIRST_WIDGET_ID.show_chart", true)
+                .putBoolean("widget.$FIRST_WIDGET_ID.show_last_updated", false)
+                .commit(),
+        )
+
+        assertEquals(
+            WidgetConfiguration("AAPL", WidgetAccent.MINT),
+            WidgetConfigurationStore(context).load(FIRST_WIDGET_ID),
         )
     }
 

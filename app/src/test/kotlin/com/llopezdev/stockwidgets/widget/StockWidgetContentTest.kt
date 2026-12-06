@@ -20,13 +20,13 @@ class StockWidgetContentTest {
         get() = RuntimeEnvironment.getApplication()
 
     @Test
-    fun noDataStateShowsTickerAndUnavailableFieldsWithoutInventingAQuote() =
+    fun noDataStateShowsTickerAndUnavailablePriceAndPercentageChange() =
         runGlanceAppWidgetUnitTest {
             setAppWidgetSize(DpSize(250.dp, 160.dp))
             provideComposable {
                 StockWidgetContent(
                     context = context,
-                    configuration = WidgetConfiguration("AAPL", StockChartRange.THREE_YEARS),
+                    configuration = WidgetConfiguration("AAPL"),
                     quoteState = StockWidgetQuoteState.NoData,
                 )
             }
@@ -34,10 +34,8 @@ class StockWidgetContentTest {
             onNode(hasText("AAPL")).assertHasText("AAPL")
             onNode(hasText(context.getString(R.string.widget_price_unavailable)))
                 .assertHasText(context.getString(R.string.widget_price_unavailable))
-            onNode(hasText(context.getString(R.string.widget_change_unavailable)))
-                .assertHasText(context.getString(R.string.widget_change_unavailable))
-            onNode(hasText(context.getString(R.string.widget_chart_unavailable)))
-                .assertHasText(context.getString(R.string.widget_chart_unavailable))
+            onNode(hasText(context.getString(R.string.widget_percentage_change_unavailable)))
+                .assertHasText(context.getString(R.string.widget_percentage_change_unavailable))
             onNode(hasText("TEST_PRICE")).assertDoesNotExist()
         }
 
@@ -47,7 +45,7 @@ class StockWidgetContentTest {
         provideComposable {
             StockWidgetContent(
                 context = context,
-                configuration = WidgetConfiguration("MSFT", StockChartRange.ALL_TIME),
+                configuration = WidgetConfiguration("MSFT"),
                 quoteState = StockWidgetQuoteState.NoData,
             )
         }
@@ -58,55 +56,53 @@ class StockWidgetContentTest {
     }
 
     @Test
-    fun availableStateDisplaysFormattedQuoteAndTimestamp() = runGlanceAppWidgetUnitTest {
+    fun availableStateDisplaysOnlyThePriceAndPercentageChange() = runGlanceAppWidgetUnitTest {
         setAppWidgetSize(DpSize(250.dp, 220.dp))
         provideComposable {
             StockWidgetContent(
                 context = context,
-                configuration = WidgetConfiguration("DEMO", StockChartRange.THREE_YEARS),
+                configuration = WidgetConfiguration("DEMO"),
                 quoteState = StockWidgetQuoteState.Available(testQuote()),
             )
         }
 
         onNode(hasText("TEST_PRICE TEST_CURRENCY"))
             .assertHasText("TEST_PRICE TEST_CURRENCY")
-        onNode(hasText("TEST_CHANGE (TEST_PERCENT)"))
-            .assertHasText("TEST_CHANGE (TEST_PERCENT)")
-        onNode(hasText("TEST_TIMESTAMP")).assertHasText("TEST_TIMESTAMP")
+        onNode(hasText("TEST_PERCENT")).assertHasText("TEST_PERCENT")
+        onNode(hasText("TEST_CHANGE (TEST_PERCENT)")).assertDoesNotExist()
+        onNode(hasText("TEST_TIMESTAMP")).assertDoesNotExist()
     }
 
     @Test
-    fun staleStateKeepsLastQuoteAndMarksItStale() = runGlanceAppWidgetUnitTest {
+    fun staleStateKeepsLastQuoteWithoutSavedQuoteMessage() = runGlanceAppWidgetUnitTest {
         setAppWidgetSize(DpSize(250.dp, 220.dp))
         provideComposable {
             StockWidgetContent(
                 context = context,
-                configuration = WidgetConfiguration("DEMO", StockChartRange.ALL_TIME),
+                configuration = WidgetConfiguration("DEMO"),
                 quoteState = StockWidgetQuoteState.Stale(testQuote()),
             )
         }
 
         onNode(hasText("TEST_PRICE TEST_CURRENCY"))
             .assertHasText("TEST_PRICE TEST_CURRENCY")
-        onNode(hasText(context.getString(R.string.widget_quote_stale)))
-            .assertHasText(context.getString(R.string.widget_quote_stale))
+        onNode(hasText("Showing a saved quote; data may be stale.")).assertDoesNotExist()
     }
 
     @Test
-    fun errorStateUsesCachedQuoteAsStaleWhenAvailable() = runGlanceAppWidgetUnitTest {
+    fun cachedQuoteAfterRefreshErrorHasNoSavedQuoteMessage() = runGlanceAppWidgetUnitTest {
         setAppWidgetSize(DpSize(250.dp, 220.dp))
         provideComposable {
             StockWidgetContent(
                 context = context,
-                configuration = WidgetConfiguration("DEMO", StockChartRange.THREE_YEARS),
+                configuration = WidgetConfiguration("DEMO"),
                 quoteState = StockWidgetQuoteState.Error(cachedQuote = testQuote()),
             )
         }
 
         onNode(hasText("TEST_PRICE TEST_CURRENCY"))
             .assertHasText("TEST_PRICE TEST_CURRENCY")
-        onNode(hasText(context.getString(R.string.widget_quote_stale_error)))
-            .assertHasText(context.getString(R.string.widget_quote_stale_error))
+        onNode(hasText("Refresh failed; showing the saved quote.")).assertDoesNotExist()
     }
 
     @Test
@@ -116,7 +112,7 @@ class StockWidgetContentTest {
             provideComposable {
                 StockWidgetContent(
                     context = context,
-                    configuration = WidgetConfiguration("AAPL", StockChartRange.THREE_YEARS),
+                    configuration = WidgetConfiguration("AAPL"),
                     quoteState = StockWidgetQuoteState.Loading,
                 )
             }
@@ -130,7 +126,7 @@ class StockWidgetContentTest {
             provideComposable {
                 StockWidgetContent(
                     context = context,
-                    configuration = WidgetConfiguration("AAPL", StockChartRange.THREE_YEARS),
+                    configuration = WidgetConfiguration("AAPL"),
                     quoteState = StockWidgetQuoteState.Error(),
                 )
             }
@@ -141,36 +137,10 @@ class StockWidgetContentTest {
         }
     }
 
-    @Test
-    fun hiddenDisplayFieldsStayHiddenWhenConfigured() = runGlanceAppWidgetUnitTest {
-        setAppWidgetSize(DpSize(250.dp, 220.dp))
-        provideComposable {
-            StockWidgetContent(
-                context = context,
-                configuration = WidgetConfiguration(
-                    ticker = "DEMO",
-                    chartRange = StockChartRange.THREE_YEARS,
-                    showChange = false,
-                    showChart = false,
-                    showLastUpdated = false,
-                ),
-                quoteState = StockWidgetQuoteState.Available(testQuote()),
-            )
-        }
-
-        onNode(hasText("TEST_PRICE TEST_CURRENCY"))
-            .assertHasText("TEST_PRICE TEST_CURRENCY")
-        onNode(hasText("TEST_CHANGE (TEST_PERCENT)")).assertDoesNotExist()
-        onNode(hasText("TEST_TIMESTAMP")).assertDoesNotExist()
-        onNode(hasText(context.getString(R.string.widget_chart_unavailable))).assertDoesNotExist()
-    }
-
     private fun testQuote() = WidgetQuoteDisplay(
         price = "TEST_PRICE",
         currency = "TEST_CURRENCY",
-        change = "TEST_CHANGE",
         percentageChange = "TEST_PERCENT",
-        lastUpdated = "TEST_TIMESTAMP",
         isPositiveChange = true,
     )
 }

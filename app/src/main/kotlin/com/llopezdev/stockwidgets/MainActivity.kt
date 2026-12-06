@@ -15,7 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.llopezdev.stockwidgets.BuildConfig
+import com.llopezdev.stockwidgets.R
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,7 +45,15 @@ private fun StockWidgetApp() {
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(text = "The Android app shell is ready.")
-                Text(text = "No market-data provider is connected.")
+                Text(
+                    text = stringResource(
+                        if (BuildConfig.FINNHUB_API_KEY.isBlank()) {
+                            R.string.app_finnhub_key_missing
+                        } else {
+                            R.string.app_finnhub_ready
+                        },
+                    ),
+                )
             }
         }
     }
